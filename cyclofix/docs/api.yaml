@@ -1,0 +1,43 @@
+# docs/api.yaml : l'adresse JSON, pour Karim (routes/api.routes.js).
+paths:
+  /api/codes-recuperation:
+    get:
+      tags: [Outil du comptoir]
+      summary: Lire le code de récupération d'un client
+      description: |
+        Karim tape l'email du client et obtient le code et son heure de fin, pour les lire au téléphone.
+
+        Réservé à Karim : sans la bonne clé du comptoir (en-tête `X-Cle-Comptoir`), l'outil refuse.
+        Dans cette page : bouton **Authorize**, puis **Try it out**.
+
+        Seul un code encore valable est renvoyé.
+      operationId: lireCodeRecuperation
+      security:
+        - cleComptoir: []
+      parameters:
+        - name: email
+          in: query
+          required: true
+          description: L'email du client (les majuscules n'ont pas d'importance).
+          schema: { type: string, example: claire.morel@exemple.fr }
+      responses:
+        '200':
+          description: Le code et son heure de fin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CodeRecuperation' }
+        '400':
+          description: "400 · `PARAMETRE_INVALIDE` : l'email manque."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+        '401':
+          description: "401 · `CLE_INVALIDE` : clé du comptoir absente ou incorrecte."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+        '404':
+          description: "404 · `CODE_INTROUVABLE` : aucun code valable pour cet email (pas de code demandé, code expiré, ou email sans compte)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }

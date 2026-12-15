@@ -1,0 +1,157 @@
+openapi: 3.1.0
+info:
+  title: Cyclo’Fix · Espace client · API et pages
+  version: 1.0.0
+  description: |
+    Étape 1 de l'espace client de Cyclo'Fix : les comptes.
+
+    **Toutes les adresses du serveur qui reçoivent ou renvoient des données sont décrites ici** :
+    les pages rendues par le serveur (HTML), les formulaires qu'elles envoient, et l'outil de Karim.
+
+    - Les formulaires HTML ne savent envoyer que GET et POST : les pages envoient `DELETE /session`
+      et `PUT /compte/mot-de-passe` par un POST suivi de `?_method=DELETE` ou `?_method=PUT`
+      (method-override). Ici, les routes sont décrites avec leur vraie méthode.
+    - La connexion repose sur un cookie de session (`cyclofix.sid`), posé par le serveur : le navigateur
+      l'envoie tout seul.
+
+    **Outil de Karim (mot de passe oublié)** : `GET /api/codes-recuperation`. Cliquez sur **Authorize**,
+    collez la clé du comptoir, puis **Try it out**.
+servers:
+  - url: /
+    description: Ce serveur
+tags:
+  - name: Pages
+    description: L'accueil.
+  - name: Inscription
+    description: Créer un compte (et être connecté tout de suite).
+  - name: Connexion
+    description: Se connecter et se déconnecter. La session est la ressource.
+  - name: Compte
+    description: L'espace du client connecté, et son mot de passe.
+  - name: Mot de passe oublié
+    description: Un code à 6 chiffres, lu au téléphone par Karim, valable 15 minutes et une seule fois.
+  - name: Outil du comptoir
+    description: Réservé à Karim, protégé par la clé du comptoir.
+
+paths: {} 
+
+components:
+  securitySchemes:
+    cleComptoir:
+      type: apiKey
+      in: header
+      name: X-Cle-Comptoir
+      description: La clé du comptoir (réglage `CLE_COMPTOIR` du serveur). Sans la bonne clé, l'outil refuse (401).
+    cookieSession:
+      type: apiKey
+      in: cookie
+      name: cyclofix.sid
+      description: |
+        Le cookie de session, posé après une inscription ou une connexion. Le navigateur l'envoie tout seul :
+        connectez-vous d'abord sur la page `/connexion`, puis « Try it out » ici fonctionne.
+
+  parameters:
+    MethodeOverride:
+      name: _method
+      in: query
+      required: false
+      description: Utilisé par les formulaires HTML pour envoyer cette méthode par un POST (method-override).
+      schema: { type: string }
+
+  headers:
+    Location:
+      description: La page vers laquelle le navigateur est redirigé.
+      schema: { type: string }
+
+  responses:
+    Redirection:
+      description: "302 · Redirection (Post / Redirect / Get)."
+      headers:
+        Location: { $ref: '#/components/headers/Location' }
+    PageHtml:
+      description: "200 · La page, en HTML."
+      content:
+        text/html:
+          schema: { type: string }
+    ErreurFormulaire:
+      description: "400 · La forme ne va pas : la page est réaffichée avec la liste de ce qui ne va pas. Les mots de passe ne sont jamais réaffichés."
+      content:
+        text/html:
+          schema: { type: string }
+    NonConnecte:
+      description: "302 · Pas connecté : redirection vers `/connexion`. La page demandée est retenue pour y revenir après la connexion."
+      headers:
+        Location: { $ref: '#/components/headers/Location' }
+
+  schemas:
+    Erreur:
+      type: object
+      required: [erreur]
+      properties:
+        erreur:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: CLE_INVALIDE }
+            message: { type: string, example: Clé du comptoir absente ou incorrecte. }
+    CodeRecuperation:
+      type: object
+      required: [email, code, expireLe, heureDeFin]
+      properties:
+        email: { type: string, format: email, example: claire.morel@exemple.fr }
+        code: { type: string, pattern: '^[0-9]{6}$', example: '048213' }
+        expireLe: { type: string, format: date-time, example: '2026-12-14T10:15:00.000Z' }
+        heureDeFin:
+          type: string
+          description: La même heure, à l'heure de Belfort, à lire au client.
+          example: 14/12/2026 11:15
+
+    FormulaireInscription:
+      type: object
+      required: [prenom, nom, email, motDePasse, confirmation]
+      properties:
+        prenom: { type: string, example: Claire }
+        nom: { type: string, example: Morel }
+        email:
+          type: string
+          description: Les majuscules n'ont pas d'importance (`Paul.Martin@…` et `paul.martin@…` sont le même compte).
+          example: claire.morel@exemple.fr
+        motDePasse:
+          type: string
+          format: password
+          description: Au moins 10 caractères, dont au moins un chiffre.
+        confirmation:
+          type: string
+          format: password
+          description: Le mot de passe, une seconde fois.
+    FormulaireConnexion:
+      type: object
+      required: [email, motDePasse]
+      properties:
+        email: { type: string, example: claire.morel@exemple.fr }
+        motDePasse: { type: string, format: password }
+    FormulaireChangementMotDePasse:
+      type: object
+      required: [ancien, nouveau, confirmation]
+      properties:
+        ancien: { type: string, format: password, description: Le mot de passe actuel. }
+        nouveau:
+          type: string
+          format: password
+          description: Au moins 10 caractères, dont au moins un chiffre.
+        confirmation: { type: string, format: password, description: Le nouveau mot de passe, une seconde fois. }
+    FormulaireDemandeCode:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, example: claire.morel@exemple.fr }
+    FormulaireReinitialisation:
+      type: object
+      required: [code, nouveau, confirmation]
+      properties:
+        code: { type: string, pattern: '^[0-9]{6}$', example: '048213' }
+        nouveau:
+          type: string
+          format: password
+          description: Au moins 10 caractères, dont au moins un chiffre.
+        confirmation: { type: string, format: password, description: Le nouveau mot de passe, une seconde fois. }

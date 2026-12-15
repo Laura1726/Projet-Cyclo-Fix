@@ -1,0 +1,243 @@
+# docs/pages.yaml : les pages rendues par le serveur et les formulaires qu'elles envoient
+# (routes/pages.routes.js).
+paths:
+  /:
+    get:
+      tags: [Pages]
+      summary: L'accueil
+      operationId: accueil
+      responses:
+        '200': { $ref: '#/components/responses/PageHtml' }
+
+  /inscription:
+    get:
+      tags: [Inscription]
+      summary: La page du formulaire d'inscription
+      operationId: pageInscription
+      responses:
+        '200': { $ref: '#/components/responses/PageHtml' }
+
+  /utilisateurs:
+    post:
+      tags: [Inscription]
+      summary: Créer un compte, et connecter le nouveau client
+      description: |
+        Prénom, nom, email et mot de passe (tapé deux fois) sont obligatoires. L'email est enregistré en minuscules.
+
+        En cas d'erreur, le formulaire est réaffiché avec prénom, nom et email déjà remplis (jamais les mots de passe).
+
+        C'est le **seul** endroit où le site dit qu'un email a déjà un compte (409).
+      operationId: creerCompte
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/FormulaireInscription' }
+      responses:
+        '302':
+          description: "Compte créé et client connecté : redirection vers `/compte`. Le cookie de session est posé."
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+            Set-Cookie:
+              description: Le cookie de session `cyclofix.sid` (HttpOnly, SameSite=Lax, 2 heures).
+              schema: { type: string }
+        '400': { $ref: '#/components/responses/ErreurFormulaire' }
+        '409':
+          description: "409 · Un compte existe déjà avec cet email. La page d'inscription est réaffichée avec ce message."
+          content:
+            text/html:
+              schema: { type: string }
+
+  /connexion:
+    get:
+      tags: [Connexion]
+      summary: La page du formulaire de connexion
+      operationId: pageConnexion
+      parameters:
+        - name: deconnecte
+          in: query
+          required: false
+          description: "Présent après une déconnexion : la page affiche « Vous êtes déconnecté. »"
+          schema: { type: string, example: '1' }
+        - name: mdp-change
+          in: query
+          required: false
+          description: "Présent après un changement de mot de passe par code : la page affiche « Mot de passe changé, connectez-vous. »"
+          schema: { type: string, example: '1' }
+      responses:
+        '200': { $ref: '#/components/responses/PageHtml' }
+
+  /session:
+    post:
+      tags: [Connexion]
+      summary: Se connecter (créer une session)
+      description: |
+        Un seul message d'erreur, et la même durée de réponse, que l'email existe ou non :
+        « Email ou mot de passe incorrect. »
+
+        Après la connexion, le client arrive sur la page qu'il demandait avant d'être renvoyé sur la connexion
+        (sinon sur `/compte`). La session dure 2 heures et peut exister sur plusieurs appareils à la fois.
+      operationId: seConnecter
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/FormulaireConnexion' }
+      responses:
+        '302':
+          description: "Connecté : redirection vers la page demandée avant la connexion, sinon `/compte`. Une session neuve est créée."
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+            Set-Cookie:
+              description: Le cookie de session `cyclofix.sid` (HttpOnly, SameSite=Lax, 2 heures).
+              schema: { type: string }
+        '401':
+          description: "401 · Email ou mot de passe incorrect. La page de connexion est réaffichée avec l'email saisi."
+          content:
+            text/html:
+              schema: { type: string }
+    delete:
+      tags: [Connexion]
+      summary: Se déconnecter (supprimer la session)
+      description: |
+        La session est supprimée côté serveur : un identifiant recopié avant ne permet plus d'entrer.
+        Les pages envoient cette requête par un formulaire `POST /session?_method=DELETE`
+        (un lien GET ne doit rien changer).
+      operationId: seDeconnecter
+      parameters:
+        - { $ref: '#/components/parameters/MethodeOverride' }
+      responses:
+        '302':
+          description: "Redirection vers `/connexion?deconnecte=1` (« Vous êtes déconnecté. »). Le cookie est effacé."
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+            Set-Cookie:
+              description: Le cookie `cyclofix.sid`, vidé.
+              schema: { type: string }
+
+  /compte:
+    get:
+      tags: [Compte]
+      summary: Mon compte
+      description: Prénom, nom, email, date de création du compte, lien pour changer de mot de passe.
+      operationId: pageCompte
+      security:
+        - cookieSession: []
+      responses:
+        '200': { $ref: '#/components/responses/PageHtml' }
+        '302': { $ref: '#/components/responses/NonConnecte' }
+
+  /compte/mot-de-passe:
+    get:
+      tags: [Compte]
+      summary: La page du formulaire de changement de mot de passe
+      operationId: pageChangementMotDePasse
+      security:
+        - cookieSession: []
+      responses:
+        '200': { $ref: '#/components/responses/PageHtml' }
+        '302': { $ref: '#/components/responses/NonConnecte' }
+    put:
+      tags: [Compte]
+      summary: Changer son mot de passe
+      description: |
+        Il faut le mot de passe actuel, puis le nouveau (tapé deux fois, mêmes règles qu'à l'inscription).
+
+        Toutes les **autres** connexions du compte sont fermées ; l'appareil qui change son mot de passe reste connecté.
+        Les pages envoient cette requête par un formulaire `POST /compte/mot-de-passe?_method=PUT`.
+      operationId: changerMotDePasse
+      security:
+        - cookieSession: []
+      parameters:
+        - { $ref: '#/components/parameters/MethodeOverride' }
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/FormulaireChangementMotDePasse' }
+      responses:
+        '302':
+          description: "Mot de passe changé : redirection vers `/compte`. L'identifiant de session change. Si le client n'est pas connecté : redirection vers `/connexion`."
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400':
+          description: "400 · Mot de passe actuel incorrect, ou nouveau mot de passe qui ne respecte pas les règles. La page est réaffichée avec la liste de ce qui ne va pas."
+          content:
+            text/html:
+              schema: { type: string }
+
+  /mot-de-passe-oublie:
+    get:
+      tags: [Mot de passe oublié]
+      summary: La page où le client donne son email
+      operationId: pageMotDePasseOublie
+      responses:
+        '200': { $ref: '#/components/responses/PageHtml' }
+
+  /codes-recuperation:
+    post:
+      tags: [Mot de passe oublié]
+      summary: Demander un code de récupération
+      description: |
+        Le site fabrique un code de 6 chiffres, valable 15 minutes et une seule fois. Demander un nouveau code
+        rend l'ancien inutilisable. Le client appelle ensuite l'atelier : Karim lui lit le code (voir
+        `GET /api/codes-recuperation`).
+
+        **Discrétion** : la réponse est la même que l'email ait un compte ou non (« Si un compte existe avec cet email,
+        un code a été créé. Appelez-nous au 03 84 00 00 00. »). Si l'email n'a pas de compte, aucun code n'est créé.
+      operationId: demanderCode
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/FormulaireDemandeCode' }
+      responses:
+        '302':
+          description: "Redirection vers `/reinitialisation?demande=1`, qui affiche le message ci-dessus."
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400':
+          description: "400 · L'email est vide ou n'a pas la forme d'un email. La page est réaffichée."
+          content:
+            text/html:
+              schema: { type: string }
+
+  /reinitialisation:
+    get:
+      tags: [Mot de passe oublié]
+      summary: La page où le client tape son code et son nouveau mot de passe
+      operationId: pageReinitialisation
+      parameters:
+        - name: demande
+          in: query
+          required: false
+          description: "Présent après une demande de code : la page affiche le message « Si un compte existe avec cet email… »"
+          schema: { type: string, example: '1' }
+      responses:
+        '200': { $ref: '#/components/responses/PageHtml' }
+
+  /reinitialisations:
+    post:
+      tags: [Mot de passe oublié]
+      summary: Changer son mot de passe avec un code
+      description: |
+        Un code faux, trop vieux ou déjà utilisé : le même refus (400), sans dire lequel des trois.
+
+        Après un changement réussi, le code ne sert plus, **toutes** les connexions du compte sont fermées et le client
+        n'est pas connecté : il revient sur la page de connexion.
+      operationId: reinitialiserMotDePasse
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/FormulaireReinitialisation' }
+      responses:
+        '302':
+          description: "Mot de passe changé : redirection vers `/connexion?mdp-change=1` (« Mot de passe changé, connectez-vous. »)."
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400':
+          description: "400 · Le nouveau mot de passe ne respecte pas les règles, ou « Code invalide, expiré ou déjà utilisé. » La page est réaffichée."
+          content:
+            text/html:
+              schema: { type: string }

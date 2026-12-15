@@ -1,0 +1,12 @@
+<%- include('partials/entete') %>
+<h1>Mot de passe oublié</h1>
+<p>Donnez votre email : un code est créé. Appelez ensuite l’atelier, nous vous le lirons au téléphone.</p>
+<%- include('partials/erreurs') %>
+<form method="POST" action="/codes-recuperation" novalidate>
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="email" value="<%= email %>">
+
+  <button type="submit">Demander un code</button>
+</form>
+<p><a href="/reinitialisation">J’ai déjà un code</a></p>
+<%- include('partials/pied') %>

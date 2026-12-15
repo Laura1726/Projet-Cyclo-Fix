@@ -1,0 +1,12 @@
+<%- include('partials/entete') %>
+<h1>Mon compte</h1>
+<dl>
+  <dt>Nom</dt>
+  <dd><%= utilisateur.prenom %> <%= utilisateur.nom %></dd>
+  <dt>Email</dt>
+  <dd><%= utilisateur.email %></dd>
+  <dt>Compte créé le</dt>
+  <dd><%= creeLe %></dd>
+</dl>
+<p><a href="/compte/mot-de-passe">Changer mon mot de passe</a></p>
+<%- include('partials/pied') %>

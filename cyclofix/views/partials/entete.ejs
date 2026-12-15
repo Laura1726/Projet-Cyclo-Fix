@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= locals.titre ? titre + ' · ' : '' %>Cyclo’Fix</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="entete">
+  <a class="marque" href="/">Cyclo’Fix</a>
+  <nav>
+    <% if (locals.utilisateur) { %>
+      <a href="/compte">Mon compte</a>
+      <%# Un formulaire, pas un lien : un GET ne doit rien changer. %>
+      <form method="POST" action="/session?_method=DELETE">
+        <button type="submit">Se déconnecter</button>
+      </form>
+    <% } else { %>
+      <a href="/connexion">Se connecter</a>
+      <a href="/inscription">Créer un compte</a>
+    <% } %>
+  </nav>
+</header>
+<main>

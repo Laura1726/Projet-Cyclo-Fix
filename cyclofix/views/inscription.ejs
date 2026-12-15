@@ -1,0 +1,24 @@
+<%- include('partials/entete') %>
+<h1>Créer un compte</h1>
+<%- include('partials/erreurs') %>
+<form method="POST" action="/utilisateurs" novalidate>
+  <label for="prenom">Prénom</label>
+  <input id="prenom" name="prenom" type="text" autocomplete="given-name" value="<%= saisie.prenom || '' %>">
+
+  <label for="nom">Nom</label>
+  <input id="nom" name="nom" type="text" autocomplete="family-name" value="<%= saisie.nom || '' %>">
+
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="email" value="<%= saisie.email || '' %>">
+
+  <label for="motDePasse">Mot de passe</label>
+  <input id="motDePasse" name="motDePasse" type="password" autocomplete="new-password">
+  <p class="aide">Au moins 10 caractères, dont au moins un chiffre.</p>
+
+  <label for="confirmation">Mot de passe, une seconde fois</label>
+  <input id="confirmation" name="confirmation" type="password" autocomplete="new-password">
+
+  <button type="submit">Créer mon compte</button>
+</form>
+<p>Déjà un compte ? <a href="/connexion">Se connecter</a></p>
+<%- include('partials/pied') %>

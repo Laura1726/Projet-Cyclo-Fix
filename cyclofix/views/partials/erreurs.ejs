@@ -1,0 +1,9 @@
+<% if (locals.erreurs && erreurs.length > 0) { %>
+  <div class="alerte erreur" role="alert">
+    <ul>
+      <% erreurs.forEach((e) => { %>
+        <li><%= e %></li>
+      <% }) %>
+    </ul>
+  </div>
+<% } %>

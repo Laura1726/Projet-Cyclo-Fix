@@ -1,0 +1,13 @@
+<%- include('partials/entete') %>
+<h1>Cyclo’Fix</h1>
+<p>Atelier de réparation de vélos, rue de la Savoureuse à Belfort.</p>
+<% if (locals.utilisateur) { %>
+  <p>Bonjour <%= utilisateur.prenom %>. Retrouvez vos informations dans <a href="/compte">votre compte</a>.</p>
+<% } else { %>
+  <p>Créez votre espace client, ou connectez-vous pour le retrouver.</p>
+  <p>
+    <a class="bouton" href="/inscription">Créer un compte</a>
+    <a class="bouton secondaire" href="/connexion">Se connecter</a>
+  </p>
+<% } %>
+<%- include('partials/pied') %>

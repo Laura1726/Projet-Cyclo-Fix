@@ -1,0 +1,20 @@
+<%- include('partials/entete') %>
+<h1>Nouveau mot de passe</h1>
+<% if (message) { %>
+  <div class="alerte info" role="status"><%= message %></div>
+<% } %>
+<%- include('partials/erreurs') %>
+<form method="POST" action="/reinitialisations" novalidate>
+  <label for="code">Code à 6 chiffres</label>
+  <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="<%= code %>">
+
+  <label for="nouveau">Nouveau mot de passe</label>
+  <input id="nouveau" name="nouveau" type="password" autocomplete="new-password">
+  <p class="aide">Au moins 10 caractères, dont au moins un chiffre.</p>
+
+  <label for="confirmation">Nouveau mot de passe, une seconde fois</label>
+  <input id="confirmation" name="confirmation" type="password" autocomplete="new-password">
+
+  <button type="submit">Changer mon mot de passe</button>
+</form>
+<%- include('partials/pied') %>
